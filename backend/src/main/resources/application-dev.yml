@@ -1,0 +1,9 @@
+# Profil de développement local (SPRING_PROFILES_ACTIVE=dev)
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+logging:
+  level:
+    mg.ampitambe: DEBUG

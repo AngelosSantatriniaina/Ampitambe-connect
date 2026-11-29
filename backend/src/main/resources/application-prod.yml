@@ -1,0 +1,5 @@
+# Profil de production (Render) : journaux structurés, Swagger désactivé sauf SWAGGER_ENABLED=true
+logging:
+  structured:
+    format:
+      console: ecs

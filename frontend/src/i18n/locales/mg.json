@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "AMPITAMBE CONNECT",
+    "tagline": "Fiarahamonina iray, ho avy iray, niandohana iray"
+  },
+  "nav": {
+    "home": "Fandraisana",
+    "language": "Fiteny",
+    "darkMode": "Fomba maizina",
+    "lightMode": "Fomba mazava"
+  },
+  "home": {
+    "intro": "Ny tranokala ho an'ny mpianatra avy any Ampitambe. Mbola eo am-pananganana ny tranokala.",
+    "statusTitle": "Toetry ny serivisy",
+    "checking": "Mijery ny fifandraisana amin'ny mpizara…",
+    "online": "Mifandray ny mpizara",
+    "offline": "Tsy tafiditra ny mpizara. Andramo indray afaka fotoana fohy : mety mandany minitra eo ho eo ny mpizara maimaim-poana vao mifoha.",
+    "retry": "Andramo indray"
+  },
+  "footer": {
+    "rights": "Fikambanan'ny mpianatra Ampitambe"
+  },
+  "notFound": {
+    "title": "Tsy hita ny pejy",
+    "back": "Hiverina any amin'ny fandraisana"
+  }
+}

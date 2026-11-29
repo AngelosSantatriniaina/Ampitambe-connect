@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "AMPITAMBE CONNECT",
+    "tagline": "Une communauté, un avenir, une seule origine"
+  },
+  "nav": {
+    "home": "Accueil",
+    "language": "Langue",
+    "darkMode": "Mode sombre",
+    "lightMode": "Mode clair"
+  },
+  "home": {
+    "intro": "La plateforme des élèves et étudiants originaires d'Ampitambe. Le site est en cours de construction.",
+    "statusTitle": "État du service",
+    "checking": "Vérification de la connexion au serveur…",
+    "online": "Serveur connecté",
+    "offline": "Serveur injoignable. Réessayez dans un instant : le serveur gratuit peut mettre environ une minute à se réveiller.",
+    "retry": "Réessayer"
+  },
+  "footer": {
+    "rights": "Association des étudiants d'Ampitambe"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l'accueil"
+  }
+}
