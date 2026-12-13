@@ -2,41 +2,69 @@ package mg.ampitambe.connect.security.config;
 
 import java.util.List;
 import mg.ampitambe.connect.config.AppProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import mg.ampitambe.connect.security.jwt.AccountJwtConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.mapping.GrantedAuthoritiesMapper;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyAuthoritiesMapper;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Phase 2 : socle de sécurité. API sans session ; seules les routes publiques et la sonde de santé sont
- * ouvertes, tout le reste exige une authentification. Le filtre JWT, les rôles et la vérification du statut
- * APPROVED arrivent en Phase 3.
+ * Sécurité Phase 3. API sans session, jeton JWT dans l'en-tête Authorization.
  *
- * <p>CSRF est désactivé car l'API n'utilise pas de cookie de session : le jeton d'accès voyage dans l'en-tête
- * Authorization. L'endpoint de rafraîchissement (cookie HttpOnly) recevra sa propre protection en Phase 3.
+ * <ul>
+ *   <li>Routes publiques : /public, /auth (inscription, connexion, rafraîchissement…), liste des universités.
+ *   <li>/me/** : tout compte authentifié, quel que soit son statut (pour voir « en attente » ou « refusé »).
+ *   <li>Tout le reste : statut APPROVED obligatoire. Les droits fins sont portés par @PreAuthorize.
+ * </ul>
+ *
+ * CSRF est désactivé : aucun cookie n'authentifie une requête, sauf /auth/refresh, protégé par cookie
+ * SameSite=Strict et contrôle d'Origin dans AuthController.
  */
 @Configuration
-@EnableConfigurationProperties(AppProperties.class)
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
+    RoleHierarchy roleHierarchy() {
+        return RoleHierarchyImpl.fromHierarchy(
+                """
+                ROLE_SUPER_ADMIN > ROLE_ADMIN
+                ROLE_ADMIN > ROLE_MODERATOR
+                ROLE_MODERATOR > ROLE_MEMBER
+                """);
+    }
+
+    @Bean
+    GrantedAuthoritiesMapper hierarchyAuthoritiesMapper(RoleHierarchy roleHierarchy) {
+        return new RoleHierarchyAuthoritiesMapper(roleHierarchy);
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http,
-            @Qualifier("corsConfigurationSource") CorsConfigurationSource corsSource) throws Exception {
+            HttpSecurity http, CorsConfigurationSource corsSource, AccountJwtConverter converter) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsSource))
@@ -47,11 +75,27 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/v1/public/**").permitAll()
+                        .requestMatchers("/api/v1/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/universities/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated())
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                        .requestMatchers("/api/v1/me/**").authenticated()
+                        .anyRequest().hasAuthority("STATUS_APPROVED"))
+                .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler(accessDenied()));
         return http.build();
+    }
+
+    private AccessDeniedHandler accessDenied() {
+        return (request, response, ex) -> {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            response.setContentType("application/problem+json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter()
+                    .write("{\"status\":403,\"code\":\"ACCESS_DENIED\",\"title\":\"Accès refusé\"}");
+        };
     }
 
     @Bean

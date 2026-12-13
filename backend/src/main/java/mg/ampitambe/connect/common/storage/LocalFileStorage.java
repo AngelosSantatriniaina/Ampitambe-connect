@@ -57,7 +57,7 @@ public class LocalFileStorage implements FileStorage {
         return Files.deleteIfExists(resolve(key));
     }
 
-    @Override
+    /** Spécifique au stockage local ; le quota en production se calcule via la table file_objects. */
     public long usedBytes() throws IOException {
         try (Stream<Path> files = Files.walk(root)) {
             return files.filter(Files::isRegularFile).mapToLong(LocalFileStorage::sizeOf).sum();

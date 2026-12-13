@@ -1,0 +1,6 @@
+package mg.ampitambe.connect.common.storage;
+
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface FileObjectRepository extends JpaRepository<FileObject, UUID> {}

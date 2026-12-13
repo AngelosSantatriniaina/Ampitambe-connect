@@ -20,7 +20,4 @@ public interface FileStorage {
 
     /** @return true si le fichier existait et a été supprimé. */
     boolean delete(String key) throws IOException;
-
-    /** Octets utilisés au total, pour la jauge du quota de 1 Go. */
-    long usedBytes() throws IOException;
 }
